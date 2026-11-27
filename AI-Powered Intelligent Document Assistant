@@ -1,3 +1,109 @@
+import os
+from pathlib import Path
+from typing import List, Tuple
+
+from dotenv import load_dotenv
+from langchain_community.document_loaders import PyPDFLoader, TextLoader, Docx2txtLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_community.vectorstores import FAISS
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+
+load_dotenv()
+
+class DocumentAssistant:
+    """RAG pipeline: load -> clean/split -> embed -> retrieve -> generate."""
+
+    def __init__(self, provider: str = "Gemini", model: str = "gemini-2.5-flash"):
+        self.provider = provider
+        self.model_name = model
+        self.vector_store = None
+        self.llm = self._create_llm()
+        self.splitter = RecursiveCharacterTextSplitter(
+            chunk_size=900, chunk_overlap=150, separators=["\n\n", "\n", ". ", " ", ""]
+        )
+
+    def _create_llm(self):
+        if self.provider == "Gemini":
+            from langchain_google_genai import ChatGoogleGenerativeAI
+            if not os.getenv("GOOGLE_API_KEY"):
+                raise ValueError("GOOGLE_API_KEY is missing. Add it to your .env file.")
+            return ChatGoogleGenerativeAI(model=self.model_name, temperature=0.1)
+        from langchain_openai import ChatOpenAI
+        if not os.getenv("OPENAI_API_KEY"):
+            raise ValueError("OPENAI_API_KEY is missing. Add it to your .env file.")
+        return ChatOpenAI(model=self.model_name, temperature=0.1)
+
+    def _create_embeddings(self):
+        if self.provider == "Gemini":
+            from langchain_google_genai import GoogleGenerativeAIEmbeddings
+            if not os.getenv("GOOGLE_API_KEY"):
+                raise ValueError("GOOGLE_API_KEY is missing. Add it to your .env file.")
+            return GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001")
+        from langchain_openai import OpenAIEmbeddings
+        return OpenAIEmbeddings(model="text-embedding-3-small")
+
+    @staticmethod
+    def _load_file(path: str):
+        extension = Path(path).suffix.lower()
+        if extension == ".pdf":
+            loader = PyPDFLoader(path)
+        elif extension == ".docx":
+            loader = Docx2txtLoader(path)
+        elif extension == ".txt":
+            loader = TextLoader(path, encoding="utf-8")
+        else:
+            raise ValueError(f"Unsupported file type: {extension}")
+        return loader.load()
+
+    def add_documents(self, files: List[Tuple[str, str]]) -> int:
+        documents = []
+        for path, original_name in files:
+            loaded = self._load_file(path)
+            for doc in loaded:
+                # Lightweight NLP text normalization; retain meaningful punctuation.
+                doc.page_content = " ".join(doc.page_content.split())
+                doc.metadata["source"] = original_name
+            documents.extend(loaded)
+
+        if not documents:
+            raise ValueError("No readable text was found in the uploaded files.")
+
+        chunks = self.splitter.split_documents(documents)
+        embeddings = self._create_embeddings()
+        if self.vector_store is None:
+            self.vector_store = FAISS.from_documents(chunks, embeddings)
+        else:
+            self.vector_store.add_documents(chunks)
+        return len(chunks)
+
+    def ask(self, question: str, k: int = 4):
+        if self.vector_store is None:
+            raise ValueError("No documents have been indexed.")
+        docs = self.vector_store.similarity_search(question, k=k)
+        context = "\n\n".join(
+            f"[Source: {doc.metadata.get('source', 'Unknown')}]\n{doc.page_content}"
+            for doc in docs
+        )
+        prompt = ChatPromptTemplate.from_template("""
+You are an intelligent document assistant. Answer the user's question using
+only the context provided below. If the answer is not in the context, say:
+"I could not find that information in the uploaded documents."
+Do not invent facts. Be clear and concise.
+
+Context:
+{context}
+
+Question: {question}
+
+Answer:
+""")
+        chain = prompt | self.llm | StrOutputParser()
+        answer = chain.invoke({"context": context, "question": question})
+        sources = list(dict.fromkeys(doc.metadata.get("source", "Unknown") for doc in docs))
+        return {"answer": answer, "sources": sources}
+
+
 # AI-Powered Intelligent Document Assistant
 
 A Python-based document question-answering application. Upload PDF, DOCX, or TXT files and ask natural-language questions. The system retrieves relevant passages with embeddings and FAISS, then uses Gemini or GPT through LangChain to generate an answer grounded in the uploaded content.
