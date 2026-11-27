@@ -1,0 +1,185 @@
+# AI-Powered Intelligent Document Assistant
+
+A Python-based document question-answering application. Upload PDF, DOCX, or TXT files and ask natural-language questions. The system retrieves relevant passages with embeddings and FAISS, then uses Gemini or GPT through LangChain to generate an answer grounded in the uploaded content.
+
+## Features
+
+- **NLP:** text normalization, document splitting, and semantic retrieval.
+- **Deep-learning embeddings:** converts text chunks and questions into vector representations.
+- **LLM:** Google Gemini or OpenAI GPT for answer generation.
+- **RAG:** retrieves relevant document passages before generating an answer.
+- **Vector database:** FAISS local vector index.
+- **Streamlit:** interactive document upload and chat-style question interface.
+- **FastAPI:** REST endpoints for document upload and question answering.
+- **Source display:** lists the documents used to retrieve context.
+
+## Architecture
+
+`PDF / DOCX / TXT -> Loader -> Text cleaning -> Chunking -> Embeddings -> FAISS`
+`User question -> Query embedding -> Similarity search -> Retrieved context + question -> Gemini/GPT -> Answer`
+
+## Project structure
+
+```text
+AI-Powered-Intelligent-Document-Assistant/
+│
+├── app.py                  # Streamlit user interface
+├── api.py                  # FastAPI REST API
+├── document_assistant.py   # NLP + LangChain + RAG pipeline
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+## 1. Requirements
+
+- Python 3.10 or newer (Python 3.11 is a good choice for package compatibility)
+- A Google Gemini API key OR OpenAI API key
+- Internet connection for model and embedding API calls
+
+## 2. Installation
+
+```bash
+git clone https://github.com/YOUR-USERNAME/AI-Powered-Intelligent-Document-Assistant.git
+cd AI-Powered-Intelligent-Document-Assistant
+
+python -m venv venv
+```
+
+Activate the environment:
+
+**Windows**
+```bash
+venv\\Scripts\\activate
+```
+
+**macOS / Linux**
+```bash
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+## 3. Configure the API key
+
+Copy `.env.example` to `.env`.
+
+**Windows**
+```bash
+copy .env.example .env
+```
+
+**macOS / Linux**
+```bash
+cp .env.example .env
+```
+
+Open `.env` and add your key. For Gemini:
+
+```env
+GOOGLE_API_KEY=your_actual_gemini_api_key
+```
+
+Or for OpenAI:
+
+```env
+OPENAI_API_KEY=your_actual_openai_api_key
+```
+
+Never upload `.env` or expose API keys on GitHub. The `.gitignore` file excludes it.
+
+## 4. Run the Streamlit application
+
+```bash
+streamlit run app.py
+```
+
+Open the local address shown in the terminal (usually `http://localhost:8501`).
+
+Upload one or more PDF, DOCX, or TXT documents, click **Process documents**, and ask a question.
+
+## 5. Run the FastAPI server
+
+```bash
+uvicorn api:app --reload
+```
+
+Open the interactive API documentation at `http://127.0.0.1:8000/docs`.
+
+### API endpoints
+
+**GET `/`** — check whether the API is running.
+
+**POST `/upload`** — upload files. Use multipart form-data:
+- `files`: one or more PDF, DOCX, or TXT files
+- `provider`: `Gemini` or `OpenAI`
+- `model`: optional model name
+
+**POST `/ask`** — ask a question. JSON body:
+
+```json
+{
+  "question": "Summarize the key points in the document.",
+  "provider": "Gemini",
+  "model": "gemini-2.5-flash"
+}
+```
+
+The API keeps the current index in server memory. Restarting the server clears it.
+
+## 6. Technology stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| NLP | Text normalization, splitting, and retrieval preparation |
+| Deep Learning | Neural embedding models and LLM inference |
+| Gemini / GPT | Natural-language answer generation |
+| LangChain | Connects loaders, prompts, models, and output parsing |
+| RAG | Grounds answers in retrieved document content |
+| Embeddings | Represents text as numerical vectors |
+| FAISS | Local vector similarity search |
+| Streamlit | Web user interface |
+| FastAPI | REST API backend |
+
+## 7. GitHub upload
+
+Create a new **public** repository on GitHub named:
+
+`AI-Powered-Intelligent-Document-Assistant`
+
+Then run these commands inside the project folder:
+
+```bash
+git init
+git add .
+git commit -m "Initial commit: AI document assistant with RAG"
+git branch -M main
+git remote add origin https://github.com/YOUR-USERNAME/AI-Powered-Intelligent-Document-Assistant.git
+git push -u origin main
+```
+
+Replace `YOUR-USERNAME` with your GitHub username.
+
+Your repository URL will look like:
+
+`https://github.com/YOUR-USERNAME/AI-Powered-Intelligent-Document-Assistant`
+
+## Important notes
+
+- This starter project uses FAISS locally. Qdrant can be added as an alternative vector store for a hosted or service-based deployment.
+- The Gemini embedding model and chat model are configured separately in the code.
+- Scanned/image-only PDFs need an OCR step; this version extracts selectable PDF text.
+- Use a fresh virtual environment if dependency conflicts occur.
+- Do not commit confidential documents, `.env` files, API keys, or private data.
+
+## Resume project description
+
+**AI-Powered Intelligent Document Assistant | Python, NLP, Deep Learning, Gemini/GPT, LangChain, RAG, Embeddings, FAISS, Streamlit, FastAPI**
+
+Developed an intelligent document question-answering system that processes PDF, DOCX, and TXT files using NLP-based text cleaning and chunking. Implemented a Retrieval-Augmented Generation (RAG) pipeline with embeddings and FAISS similarity search, integrating Gemini/GPT through LangChain to generate context-grounded answers with source references. Built an interactive Streamlit interface and FastAPI endpoints for document ingestion and question answering.
